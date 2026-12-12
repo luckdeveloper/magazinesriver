@@ -70,21 +70,90 @@ def extract_date_from_output(output, mag_id):
             
     return None
 
-def extract_date_from_file(filename):
-    # 通用的文件名日期提取: [Month DD, YYYY] 或 [Month DD]
-    match = re.search(r"\[([A-Za-z]+)\s(\d{1,2})(?:st|nd|rd|th)?(?:,\s(\d{4}))?\]", filename)
-    if match:
-        month_str, day, year = match.groups()
-        try:
-            month = datetime.strptime(month_str[:3], "%b").month
-        except:
-            return None
-        
-        if not year:
-            year = datetime.now().year
-            
-        return f"{year}{int(month):02d}{int(day):02d}"
+# 期号日期在文本中的两种写法：
+#   1) "[Month DD, YYYY]" / "[Month DD]"（配方通过 title/timefmt 写进标题）
+#   2) ISO 风格的 "YYYY-MM-DD"（例如 ebook-meta 的 Published 字段）
+DATE_BRACKET_REGEX = re.compile(r"\[([A-Za-z]+)\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,\s*(\d{4}))?\]")
+DATE_ISO_REGEX = re.compile(r"(\d{4})[-/](\d{1,2})[-/](\d{1,2})")
+
+def extract_bracket_date(text):
+    # 从 "[Month DD, YYYY]" / "[Month DD]" 提取（配方通过 title/timefmt 写进标题）
+    if not text:
+        return None
+    match = DATE_BRACKET_REGEX.search(text)
+    if not match:
+        return None
+    month_str, day_str, year_str = match.groups()
+    try:
+        month = datetime.strptime(month_str[:3], "%b").month
+        day = int(day_str)
+    except ValueError:
+        return None
+    if not 1 <= day <= 31:
+        return None
+    year = int(year_str) if year_str else datetime.now().year
+    return f"{year:04d}{month:02d}{day:02d}"
+
+def extract_iso_date(text):
+    # 从 "YYYY-MM-DD"（兼容 "YYYY/MM/DD"）提取
+    if not text:
+        return None
+    match = DATE_ISO_REGEX.search(text)
+    if not match:
+        return None
+    year, month, day = (int(x) for x in match.groups())
+    try:
+        datetime(year, month, day)
+    except ValueError:
+        return None
+    return f"{year:04d}{month:02d}{day:02d}"
+
+def extract_date_from_metadata(epub_path):
+    """从 EPUB 元数据取期号日期。
+
+    配方会把解析到的当期日期写进标题，例如
+    "The New Yorker Magazine [Jul 08]"、"TIME Magazine [December 7th, 2026]"、
+    "The Economist [2024-07-19]"；Calibre 也可能写入 Published 字段。
+    """
+    if not epub_path or not os.path.exists(epub_path):
+        return None
+
+    metadata, code = run_command(["ebook-meta", epub_path])
+    if code != 0 or not metadata:
+        return None
+
+    # 1) 标题行最可靠：它来自配方解析出的当期日期
+    for line in metadata.splitlines():
+        if re.match(r"^\s*Title\b", line, re.IGNORECASE):
+            date_str = extract_bracket_date(line) or extract_iso_date(line)
+            if date_str:
+                return date_str
+    # 2) 字段名可能随界面语言变化，退化为全文找 "[Month DD, YYYY]"
+    date_str = extract_bracket_date(metadata)
+    if date_str:
+        return date_str
+    # 3) 最后看 Published 字段
+    for line in metadata.splitlines():
+        if re.match(r"^\s*Published\b", line, re.IGNORECASE):
+            return extract_iso_date(line)
     return None
+
+def normalize_issue_date(issue_date):
+    """把用户输入（2024-05-04 / 2024/05/04 / 20240504）规范成 YYYYMMDD。
+
+    URL 等无法解析成日期的输入返回 None。原实现直接 replace("-", "")，
+    会把 "2024/07/08" 的斜杠带进目录名与资产名，导致后续写文件失败。
+    """
+    if not issue_date:
+        return None
+    digits = re.sub(r"\D", "", issue_date)
+    if len(digits) != 8:
+        return None
+    try:
+        datetime.strptime(digits, "%Y%m%d")
+    except ValueError:
+        return None
+    return digits
 
 def run_command(args):
     print(f"Running: {' '.join(args)}")
@@ -181,23 +250,32 @@ def main():
         print("Conversion failed.")
         sys.exit(1)
 
-    # 2. 确定日期
+    # 2. 确定日期（优先级：转换日志 > 用户指定 > EPUB 元数据 > 当天）
     date_str = extract_date_from_output(convert_output, mag_id)
-        
-    if not date_str:
-        # 尝试从文件名/元数据提取
-        date_str = extract_date_from_file(raw_epub)
 
-    # 如果提取不到，且用户手动指定了日期，则使用手动指定的日期（备选）
     if not date_str and issue_date:
-        # 去掉横杠，例如 2024-05-04 -> 20240504
-        date_str = issue_date.replace("-", "")
-        print(f"Extraction failed, using specified date as fallback: {date_str}")
-    
+        # 用户显式指定的日期最可靠，且能避免无年份标题（如 "[Jul 08]"）猜错年份
+        date_str = normalize_issue_date(issue_date)
+        if date_str:
+            print(f"Extraction failed, using specified date: {date_str}")
+        else:
+            print(f"Warning: {issue_date!r} is not a usable issue date, ignoring it.")
+
+    if not date_str:
+        # 配方把期号日期写进 EPUB 的 Title / Published，临时文件名里没有日期
+        date_str = extract_date_from_metadata(raw_epub)
+        if date_str:
+            print(f"Extraction failed, using metadata date: {date_str}")
+
     if not date_str:
         # 最后兜底使用当前日期
         date_str = datetime.now().strftime("%Y%m%d")
         print(f"Warning: Could not extract date, using current: {date_str}")
+
+    # 期号日期必须是 8 位数字，否则会写坏目录名与 Release 资产名
+    if not re.fullmatch(r"\d{8}", date_str):
+        print(f"Warning: invalid issue date {date_str!r}, using current date")
+        date_str = datetime.now().strftime("%Y%m%d")
     
     print(f"Publication Date: {date_str}")
 
