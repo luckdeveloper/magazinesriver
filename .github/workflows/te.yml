@@ -20,6 +20,8 @@ concurrency:
 jobs:
   worker:
     runs-on: ubuntu-latest
+    # The Economist 配方用 camoufox（首次运行要下载浏览器内核）逐篇导航，单期可能超过 1 小时
+    timeout-minutes: 120
     steps:
       - name: Checkout code
         uses: actions/checkout@v3
@@ -30,4 +32,6 @@ jobs:
           mag_id: te
           mag_name: "The Economist"
           issue_date: ${{ github.event.inputs.issue_date }}
+          recipe_username: ${{ secrets.ECONOMIST_USERNAME }}
+          recipe_password: ${{ secrets.ECONOMIST_PASSWORD }}
           github_token: ${{ secrets.GITHUB_TOKEN || github.token }}

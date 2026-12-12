@@ -1,7 +1,9 @@
 #!/usr/bin/env python
 import re
 from collections import defaultdict
+from datetime import datetime
 
+from calibre.utils.date import local_tz
 from calibre.web.feeds.news import BasicNewsRecipe, classes
 
 BASE = 'https://www.nature.com'
@@ -50,8 +52,44 @@ class Nature(BasicNewsRecipe):
         dict(name='img', attrs={'class': ['visually-hidden']}),
     ]
 
+    # 当期页面上的期号写法，例如 "Volume 660 Issue 8144, 10 December 2026"
+    issue_date_pattern = re.compile(
+        r'Volume\s+\d+\s+Issue\s+\d+,\s+(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})'
+    )
+    _issue_date = None
+
+    def parse_issue_date(self, soup):
+        """解析当期期号日期。
+
+        Calibre 会把 timefmt 拼进 EPUB 标题（例如 "Nature [2026-12-10]"），
+        下游 helper/main.py 从元数据读取该日期作为归档用的期号日期；
+        同时它也作为 publication_date 写进 EPUB 的 Published 字段。
+        """
+        match = self.issue_date_pattern.search(str(soup))
+        if not match:
+            return None
+        day, month_name, year = match.groups()
+        try:
+            parsed = datetime.strptime(
+                '%s %s %s' % (day, month_name[:3], year), '%d %b %Y'
+            )
+        except ValueError:
+            return None
+        return parsed.replace(tzinfo=local_tz)
+
+    def publication_date(self):
+        if self._issue_date is not None:
+            return self._issue_date
+        return super().publication_date()
+
     def parse_index(self):
         soup = self.index_to_soup(BASE + '/nature/current-issue')
+        self._issue_date = self.parse_issue_date(soup)
+        if self._issue_date is not None:
+            self.timefmt = ' [' + self._issue_date.strftime('%Y-%m-%d') + ']'
+            self.log('Issue date:', self._issue_date.strftime('%Y-%m-%d'))
+        else:
+            self.log('Warning: could not read the issue date from the issue page')
         self.cover_url = soup.find(
             'img', attrs={'data-test': check_words('issue-cover-image')}
         )['src']

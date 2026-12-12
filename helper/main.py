@@ -19,6 +19,7 @@ MAGZINES = {
         "recipe": "The Economist",
         "folder": "the_economist",
         "date_regex": r"images/\K(\d{8})", # 从日志提取
+        "credentials": True,               # 上游配方要求订阅账号（登录失败会直接报错）
     },
     "tm": {
         "id": "tm",
@@ -243,6 +244,18 @@ def main():
     elif issue_date and mag_id not in RECIPE_OPTIONS:
         print(f"Warning: {mag_id} does not support custom date parameter, ignoring it.")
     # ========================================================
+
+    # 凭据：订阅制配方（如 The Economist）需要账号密码，由 action 以环境变量传入
+    username = (os.environ.get("RECIPE_USERNAME") or "").strip()
+    password = os.environ.get("RECIPE_PASSWORD") or ""
+    if config.get("credentials") and not (username and password):
+        print(f"Error: {config['name']} requires a subscription account.")
+        print("       Configure the repository secrets RECIPE_USERNAME / RECIPE_PASSWORD,")
+        print("       the workflow passes them to this script as environment variables.")
+        sys.exit(1)
+    if username:
+        convert_args += ["--username", username, "--password", password]
+        print(f"Using recipe credentials for {config['name']} (user: {username})")
 
     convert_output, code = run_command(convert_args)
     

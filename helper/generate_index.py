@@ -11,8 +11,9 @@ MAGAZINES = {
     "te": "The Economist",
     "ny": "The New Yorker Magazine",
     "tm": "TIME Magazine",
+    "na": "Nature",
 }
-TAG_PATTERN = re.compile(r"^(te|ny|tm)-(\d{8})$")
+TAG_PATTERN = re.compile(r"^(te|ny|tm|na)-(\d{8})$")
 
 
 def fetch_releases(repository, token):

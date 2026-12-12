@@ -5,12 +5,23 @@
 1. Fork 本仓库到你的 GitHub 账号。
 2. 打开 Fork 后仓库的 **Actions** 页面，按提示启用工作流。
 3. 进入 **Settings → Actions → General → Workflow permissions**，选择 **Read and write permissions** 并保存。
-4. 返回 **Actions** 页面，在左侧选择要抓取的杂志工作流。
-5. 点击 **Run workflow**，可选填写日期或 TIME 杂志页面 URL，然后开始运行。
+4. 如果要用 The Economist：在 **Settings → Secrets and variables → Actions** 添加 `ECONOMIST_USERNAME`、`ECONOMIST_PASSWORD`（见下方说明）。
+5. 返回 **Actions** 页面，在左侧选择要抓取的杂志工作流（The Economist / The New Yorker / TIME / Nature）。
+6. 点击 **Run workflow**，可选填写日期或 TIME 杂志页面 URL，然后开始运行。
 
-不填写参数时会尝试抓取最新一期。The Economist 和 The New Yorker 的日期可使用 `YYYY-MM-DD` 格式；工作流会分别对齐到最近的周六和周一。TIME 抓取历史期刊时可填写对应的杂志页面 URL。
+不填写参数时会尝试抓取最新一期。The Economist 和 The New Yorker 的日期可使用 `YYYY-MM-DD` 格式；工作流会分别对齐到最近的周六和周一。TIME 抓取历史期刊时可填写对应的杂志页面 URL。Nature 的期号日期直接取自当期页面（`Volume … Issue …, 10 December 2026`），填写的日期只影响归档命名。
 
 工作流成功后，PDF 和 EPUB 会出现在你自己 Fork 的 Releases 页面。`INDEX.md` 会在新刊发布后自动更新，也可以通过 **Update magazine index** 工作流手动刷新。
+
+### The Economist 的额外要求
+
+Calibre 内置的 The Economist 配方需要**有效订阅**：它会用账号密码登录 `economist.com`，并校验 `state-is-subscriber` Cookie，非订阅账号会直接报错。因此：
+
+- 必须配置 `ECONOMIST_USERNAME`、`ECONOMIST_PASSWORD` 两个 Secret，否则 `te` 工作流会在开始抓取前就以明确提示退出；
+- 配方使用 camoufox 浏览器（首次运行会下载浏览器内核，速度较慢），逐篇导航抓取，单期可能需要 1 小时以上，工作流已放宽到 120 分钟；
+- 未配置 Secret 时，`te` 的定时任务会显示失败——这是预期行为，不是仓库故障。不需要 The Economist 的话，可以在 Actions 页面禁用该工作流。
+
+Nature 只抓取当期页面对外公开的部分（多数研究全文与 PDF 需要订阅），配方本身不带登录。
 
 ### 在本地运行
 
@@ -39,7 +50,7 @@ GITHUB_TOKEN=你的_GitHub_Token
 
 ## 自动更新
 
-三种杂志都配置了定时工作流，也可以随时手动触发。同一期重复运行时，工作流会替换对应 Release 中的 PDF 和 EPUB，不会重复创建同名 Release。
+四本杂志都配置了定时工作流，也可以随时手动触发。同一期重复运行时，工作流会替换对应 Release 中的 PDF 和 EPUB，不会重复创建同名 Release。
 
 ## 主要组件
 

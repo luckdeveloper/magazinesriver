@@ -5,15 +5,23 @@ on:
   workflow_dispatch:
     inputs:
       issue_date:
-        description: 'Issue Date (YYYY-MM-DD) - 留空则抓取最新一期'
+        description: 'Issue Date (YYYY-MM-DD) - 仅影响归档命名；留空则使用当期页面上的期号日期'
         required: false
         default: ''
   schedule:
     - cron: '0 6 * * 3'   # 每周三 UTC 6:00 (北京时间下午2点)
 
+permissions:
+  contents: write
+
+concurrency:
+  group: magazine-publishing
+  cancel-in-progress: false
+
 jobs:
   worker:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - name: Checkout code
         uses: actions/checkout@v3

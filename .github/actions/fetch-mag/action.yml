@@ -2,7 +2,7 @@ name: 'Fetch and Process Magazine'
 description: 'Install Calibre, run Python script, and publish results to GitHub Releases'
 inputs:
   mag_id:
-    description: 'Magazine ID (ny, te, tm)'
+    description: 'Magazine ID (ny, te, tm, na)'
     required: true
   mag_name:
     description: 'Magazine Name'
@@ -10,6 +10,14 @@ inputs:
   issue_date:
     description: 'Issue Date (YYYY-MM-DD)'
     required: false
+  recipe_username:
+    description: 'Recipe login username (subscription recipes such as The Economist)'
+    required: false
+    default: ''
+  recipe_password:
+    description: 'Recipe login password (subscription recipes such as The Economist)'
+    required: false
+    default: ''
   github_token:
     description: 'GitHub Token'
     required: true
@@ -43,6 +51,8 @@ runs:
           libdbus-1-3 \
           wget && \
         (sudo apt-get install -y libasound2 || sudo apt-get install -y libasound2t64)
+        # camoufox（The Economist 配方所用浏览器）是 Firefox 内核，需要 GTK3；装不上也不阻断本次运行
+        (sudo apt-get install -y libgtk-3-0 || sudo apt-get install -y libgtk-3-0t64 || true)
         
         url=https://download.calibre-ebook.com/linux-installer.sh
         sudo -v && wget -nv -O- $url | sudo sh /dev/stdin
@@ -55,6 +65,9 @@ runs:
 
     - name: Run Processing Script
       shell: bash
+      env:
+        RECIPE_USERNAME: ${{ inputs.recipe_username }}
+        RECIPE_PASSWORD: ${{ inputs.recipe_password }}
       run: python helper/main.py ${{ inputs.mag_id }} "${{ inputs.issue_date }}"
 
     - name: Upload Artifact
