@@ -1,0 +1,232 @@
+#!/usr/bin/env python
+"""New Scientist recipe.
+
+Calibre 自带的 new_scientist 配方（2016 年最后一改）依赖 `ArticleHeader` /
+`ArticleContent` / `ThisWeeksMagazineHero__*` 等类名，站点早已改版，这些选择器
+现在一个都匹配不到；而它又是按 RSS 汇总新闻，抓不到"这一期杂志"。
+
+这个配方改为直接解析当期页：
+  * 期号、日期、封面来自 `h2.issue__date` / `p.issue__number` / `div.issue__cover`
+  * 目录来自 `div.issue__table-of-contents-section` 下的 `a.content-item`
+  * 正文来自文章页的 `article__header` / `article__content`
+
+也可以指定历史期号（`recipe_specific_options['issue']`，例如 3625 或期号页面 URL）。
+"""
+import re
+from datetime import datetime
+
+from calibre.utils.date import local_tz
+from calibre.web.feeds.news import BasicNewsRecipe
+
+BASE = 'https://www.newscientist.com'
+CURRENT_ISSUE_URL = BASE + '/issues/current/'
+ISSUE_URL = BASE + '/issue/%s/'
+
+# `h2.issue__date` 里是 "12 December 2026"
+DATE_RE = re.compile(r'(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})')
+# 整页兜底：<title> 里的 "Issue 3625 | Magazine cover date: 9 December 2026"
+COVER_DATE_RE = re.compile(r'Magazine cover date:\s*(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})')
+
+
+def has_class(*names):
+    """匹配 class 属性里包含任一名（bs4 的 class 值可能是 list 或 str）。"""
+    wanted = frozenset(names)
+
+    def matcher(value):
+        if not value:
+            return False
+        if isinstance(value, str):
+            tokens = value.split()
+        else:
+            tokens = ' '.join(value).split()
+        return bool(wanted & frozenset(tokens))
+
+    return matcher
+
+
+class NewScientist(BasicNewsRecipe):
+    title = 'New Scientist'
+    __author__ = 'magazinesriver'
+    description = (
+        'New Scientist is a weekly science and technology magazine: news, '
+        'features, leaders and regulars from the current issue.'
+    )
+    language = 'en'
+    encoding = 'utf-8'
+    no_stylesheets = True
+    remove_javascript = True
+    remove_empty_feeds = True
+    max_articles_per_feed = 60
+    oldest_article = 45
+    # 只抓公开内容：付费文章的正文会被截断，配方不做登录
+    needs_subscription = False
+
+    recipe_specific_options = {
+        'issue': {
+            'short': 'Issue number or issue page URL (empty = current issue)',
+            'long': (
+                'For example 3625 or https://www.newscientist.com/issue/3625/.\n'
+                'Browse past issues at https://www.newscientist.com/issues/.'
+            ),
+            'default': '',
+        },
+    }
+
+    keep_only_tags = [
+        dict(attrs={'class': has_class('article__header')}),
+        dict(attrs={'class': has_class('article__featured-image')}),
+        dict(attrs={'class': has_class('article__content')}),
+    ]
+
+    remove_tags = [
+        dict(
+            attrs={
+                'class': has_class(
+                    'article__actions',
+                    'article__share-panel',
+                    'article__sidebar',
+                    'article__recirculation',
+                    'article__footer',
+                    'author-card',
+                    'newsletter-promotion',
+                    'advert__mid-article',
+                    'read-more__standard',
+                    'js-content-prompt-opportunity',
+                    'piano-paywall-context',
+                    'piano-paywall-end-banner-context',
+                )
+            }
+        ),
+        dict(name=['script', 'style', 'noscript', 'svg', 'form', 'button', 'iframe']),
+    ]
+
+    extra_css = '''
+        body { line-height: 1.5; }
+        h1 { font-size: 1.7em; margin-bottom: 0.4em; }
+        .article__excerpt { font-style: italic; color: #444; }
+        .article__meta, .article__meta-date, .article__meta-author { font-size: small; color: #666; }
+        figure, img { max-width: 100%; height: auto; }
+        figcaption { font-size: small; color: #555; }
+        .content-item__subject { font-size: small; color: #666; }
+    '''
+
+    _issue_date = None
+    _issue_number = ''
+
+    def get_browser(self):
+        # 站点对默认 UA 偶尔返回精简页面，补几个普通浏览器的请求头
+        br = BasicNewsRecipe.get_browser(self)
+        br.addheaders += [
+            ('Accept', 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'),
+            ('Accept-Language', 'en-US,en;q=0.9'),
+            ('Sec-Fetch-Mode', 'navigate'),
+            ('Sec-Fetch-Dest', 'document'),
+            ('Sec-Fetch-Site', 'none'),
+            ('Upgrade-Insecure-Requests', '1'),
+        ]
+        return br
+
+    def issue_url(self):
+        issue = (self.recipe_specific_options.get('issue') or '').strip()
+        if not issue:
+            return CURRENT_ISSUE_URL
+        if issue.startswith('http'):
+            return issue
+        digits = re.sub(r'\D', '', issue)
+        if 1 <= len(digits) <= 5:
+            return ISSUE_URL % digits
+        self.log('Warning: %r is not an issue number, using the current issue' % issue)
+        return CURRENT_ISSUE_URL
+
+    @staticmethod
+    def parse_date_text(text):
+        if not text:
+            return None
+        match = DATE_RE.search(text)
+        if not match:
+            return None
+        day, month_name, year = match.groups()
+        try:
+            parsed = datetime.strptime(
+                '%s %s %s' % (day, month_name[:3], year), '%d %b %Y'
+            )
+        except ValueError:
+            return None
+        return parsed.replace(tzinfo=local_tz)
+
+    def parse_issue_meta(self, soup):
+        """读取期号、期号日期与封面；日期会写进 timefmt / publication_date。"""
+        date_tag = soup.find(attrs={'class': has_class('issue__date')})
+        if date_tag is not None:
+            self._issue_date = self.parse_date_text(self.tag_to_string(date_tag))
+
+        number_tag = soup.find(attrs={'class': has_class('issue__number')})
+        if number_tag is not None:
+            self._issue_number = self.tag_to_string(number_tag).strip()
+
+        if self._issue_date is None:
+            # 退化：整页里找 "Magazine cover date: 9 December 2026"
+            match = COVER_DATE_RE.search(str(soup))
+            if match:
+                self._issue_date = self.parse_date_text(match.group(0))
+
+        if self._issue_date is not None:
+            self.timefmt = ' [' + self._issue_date.strftime('%Y-%m-%d') + ']'
+            self.log('Issue %s, date %s' % (self._issue_number, self._issue_date.strftime('%Y-%m-%d')))
+        else:
+            self.log('Warning: could not read the issue date from the issue page')
+
+        cover_div = soup.find(attrs={'class': has_class('issue__cover')})
+        if cover_div is not None:
+            img = cover_div.find('img')
+            if img is not None and img.get('src'):
+                self.cover_url = img['src']
+                try:
+                    self.cover_url = re.sub(r'\?w=\d+', '?w=1000', self.cover_url)
+                except Exception:
+                    pass
+
+    def publication_date(self):
+        if self._issue_date is not None:
+            return self._issue_date
+        return super().publication_date()
+
+    def parse_index(self):
+        soup = self.index_to_soup(self.issue_url())
+        self.parse_issue_meta(soup)
+
+        # 只取真正目录区块里的条目；页面头部还有 "On the cover" 之类的推荐位
+        toc = soup.find(attrs={'class': has_class('issue__table-of-contents')})
+        scope = toc if toc is not None else soup
+
+        feeds = []
+        seen = set()
+        for section in scope.find_all(attrs={'class': has_class('issue__table-of-contents-section')}):
+            heading = section.find('h3')
+            section_name = self.tag_to_string(heading).strip() if heading is not None else 'Articles'
+            articles = []
+            for link in section.find_all('a', href=True):
+                href = link['href'].split('?')[0]
+                if '/article/' not in href or href in seen:
+                    continue
+                title_tag = link.find(attrs={'class': has_class('content-item__title')})
+                if title_tag is None:
+                    continue
+                title = self.tag_to_string(title_tag).strip()
+                if not title:
+                    continue
+                seen.add(href)
+                subject_tag = link.find(attrs={'class': has_class('content-item__subject')})
+                description = self.tag_to_string(subject_tag).strip() if subject_tag is not None else ''
+                self.log('\t', title)
+                articles.append({'title': title, 'url': href, 'description': description})
+            if articles:
+                self.log(section_name)
+                feeds.append((section_name, articles))
+
+        if not feeds:
+            raise ValueError(
+                'Could not find the table of contents on %s, the site layout has probably changed'
+                % self.issue_url()
+            )
+        return feeds

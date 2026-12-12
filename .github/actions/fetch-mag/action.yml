@@ -2,7 +2,7 @@ name: 'Fetch and Process Magazine'
 description: 'Install Calibre, run Python script, and publish results to GitHub Releases'
 inputs:
   mag_id:
-    description: 'Magazine ID (ny, te, tm, na)'
+    description: 'Magazine ID (ny, te, tm, na, ns)'
     required: true
   mag_name:
     description: 'Magazine Name'

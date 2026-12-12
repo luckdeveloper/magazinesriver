@@ -36,6 +36,13 @@ MAGZINES = {
         "folder": "nature",
         "date_regex": None,              # Nature 的日期从日志中提取方式不同，使用备用方法
     },
+    "ns": {
+        "id": "ns",
+        "name": "New Scientist",
+        "recipe": "new_scientist",       # 对应根目录的 new_scientist.recipe 文件
+        "folder": "new_scientist",
+        "date_regex": None,              # 日期由配方从当期页面读取并写进标题
+    },
 }
 
 # 针对不同杂志的特殊参数映射
@@ -43,6 +50,7 @@ RECIPE_OPTIONS = {
     "te": "date",
     "ny": "date",
     "tm": "edition",
+    "ns": "issue",   # New Scientist：期号编号或期号页面 URL（留空抓当期）
     # Nature 不添加 date 参数，让它自动抓取最新一期
 }
 

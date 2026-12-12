@@ -1,0 +1,35 @@
+name: New Scientist
+run-name: "New Scientist: ${{ github.ref_name }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      issue_date:
+        description: '期号编号或期号页面 URL（如 3625 / https://www.newscientist.com/issue/3625/）；留空抓当期'
+        required: false
+        default: ''
+  schedule:
+    - cron: '0 6 * * 6'   # 每周六 UTC 6:00 (北京时间 14:00)，新一期当期页通常在这天更新
+
+permissions:
+  contents: write
+
+concurrency:
+  group: magazine-publishing
+  cancel-in-progress: false
+
+jobs:
+  worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Fetch and Process
+        uses: ./.github/actions/fetch-mag
+        with:
+          mag_id: ns
+          mag_name: "New Scientist"
+          issue_date: ${{ github.event.inputs.issue_date }}
+          github_token: ${{ secrets.GITHUB_TOKEN || github.token }}
