@@ -1,0 +1,37 @@
+name: Scientific American
+run-name: "Scientific American: ${{ github.ref_name }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      issue_date:
+        description: '期号页面 URL（如 https://www.scientificamerican.com/issue/sa/2026/12-01/）；留空抓当期'
+        required: false
+        default: ''
+  schedule:
+    - cron: '0 5 1 * *'   # 每月 1 日 UTC 5:00（北京时间 13:00），月刊
+
+permissions:
+  contents: write
+
+concurrency:
+  group: magazine-publishing
+  cancel-in-progress: false
+
+jobs:
+  worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Fetch and Process
+        uses: ./.github/actions/fetch-mag
+        with:
+          mag_id: sa
+          mag_name: "Scientific American"
+          issue_date: ${{ github.event.inputs.issue_date }}
+          recipe_username: ${{ secrets.SCIENTIFIC_AMERICAN_USERNAME }}
+          recipe_password: ${{ secrets.SCIENTIFIC_AMERICAN_PASSWORD }}
+          github_token: ${{ secrets.GITHUB_TOKEN || github.token }}

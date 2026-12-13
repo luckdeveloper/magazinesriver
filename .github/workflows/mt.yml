@@ -1,0 +1,35 @@
+name: MIT Technology Review
+run-name: "MIT Technology Review: ${{ github.ref_name }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      issue_date:
+        description: '期号页面 URL；留空抓当期'
+        required: false
+        default: ''
+  schedule:
+    - cron: '0 8 1 * *'   # 每月 1 日 UTC 8:00（北京时间 16:00）
+
+permissions:
+  contents: write
+
+concurrency:
+  group: magazine-publishing
+  cancel-in-progress: false
+
+jobs:
+  worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Fetch and Process
+        uses: ./.github/actions/fetch-mag
+        with:
+          mag_id: mt
+          mag_name: "MIT Technology Review"
+          issue_date: ${{ github.event.inputs.issue_date }}
+          github_token: ${{ secrets.GITHUB_TOKEN || github.token }}

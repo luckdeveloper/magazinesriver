@@ -6,10 +6,24 @@
 2. 打开 Fork 后仓库的 **Actions** 页面，按提示启用工作流。
 3. 进入 **Settings → Actions → General → Workflow permissions**，选择 **Read and write permissions** 并保存。
 4. 如果要用 The Economist：在 **Settings → Secrets and variables → Actions** 添加 `ECONOMIST_USERNAME`、`ECONOMIST_PASSWORD`（见下方说明）。
-5. 返回 **Actions** 页面，在左侧选择要抓取的杂志工作流（The Economist / The New Yorker / TIME / Nature / New Scientist）。
+5. 返回 **Actions** 页面，在左侧选择要抓取的杂志工作流（The Economist / The New Yorker / TIME / Nature / New Scientist / Scientific American / Foreign Policy / Harper's Magazine / MIT Technology Review）。
 6. 点击 **Run workflow**，可选填写日期或 TIME 杂志页面 URL，然后开始运行。
 
-不填写参数时会尝试抓取最新一期。The Economist 和 The New Yorker 的日期可使用 `YYYY-MM-DD` 格式；工作流会分别对齐到最近的周六和周一。TIME 抓取历史期刊时可填写对应的杂志页面 URL。Nature 的期号日期直接取自当期页面（`Volume … Issue …, 10 December 2026`），填写的日期只影响归档命名。New Scientist 可以填写期号编号或期号页面 URL（如 `3625` 或 `https://www.newscientist.com/issue/3625/`），留空则抓当期。
+不填写参数时会尝试抓取最新一期。各杂志的参数含义不同：
+
+| 杂志 | 参数含义 | 示例 |
+| --- | --- | --- |
+| The Economist | 日期，自动对齐到周六 | `2026-12-05` |
+| The New Yorker | 日期，自动对齐到周一 | `2026-12-07` |
+| TIME | **期号页面 URL** | `https://time.com/magazine/us/7362702/…/` |
+| Nature | 只影响归档命名（日期取自当期页面） | — |
+| New Scientist | 期号编号或期号页 URL | `3625` |
+| Scientific American | 期号页面 URL | `https://www.scientificamerican.com/issue/sa/2026/12-01/` |
+| Foreign Policy | 期号 ID | `411131563` |
+| Harper's Magazine | 归档路径里的年月 | `2026/12` |
+| MIT Technology Review | 期号页面 URL | — |
+
+Scientific American 与 Harper's 是月刊：期号日期写成「年月」（标题里的 `[December 2026]`），归档统一记为当月 1 日（如 `20260701`），因此同一期无论跑几次都只会有一个 Release。Foreign Policy 的配方不带期号日期，归档日期就是运行日。
 
 工作流成功后，PDF 和 EPUB 会出现在你自己 Fork 的 Releases 页面。`INDEX.md` 会在新刊发布后自动更新，也可以通过 **Update magazine index** 工作流手动刷新。
 
@@ -46,7 +60,7 @@ GITHUB_TOKEN=你的_GitHub_Token
 # 抓取指定日期
 ./run_local.sh te 你的_GitHub_Token 2024-05-04
 
-# 其他杂志使用 ny / tm / na / ns
+# 其他杂志使用 ny / tm / na / ns / sa / fp / hm / mt
 ./run_local.sh ny
 
 # New Scientist 指定期号
@@ -57,7 +71,7 @@ GITHUB_TOKEN=你的_GitHub_Token
 
 ## 自动更新
 
-五本杂志都配置了定时工作流，也可以随时手动触发。同一期重复运行时，工作流会替换对应 Release 中的 PDF 和 EPUB，不会重复创建同名 Release。
+九本杂志都配置了定时工作流（月刊跑每月 1 日，其余按各自的出版节奏），也可以随时手动触发。同一期重复运行时，工作流会替换对应 Release 中的 PDF 和 EPUB，不会重复创建同名 Release。
 
 ## 主要组件
 

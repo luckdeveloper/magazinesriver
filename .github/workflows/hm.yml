@@ -1,0 +1,35 @@
+name: Harper's Magazine
+run-name: "Harper's Magazine: ${{ github.ref_name }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      issue_date:
+        description: '期号日期（归档路径，如 2026/12）；留空抓当期'
+        required: false
+        default: ''
+  schedule:
+    - cron: '0 6 1 * *'   # 每月 1 日 UTC 6:00（北京时间 14:00），月刊
+
+permissions:
+  contents: write
+
+concurrency:
+  group: magazine-publishing
+  cancel-in-progress: false
+
+jobs:
+  worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Fetch and Process
+        uses: ./.github/actions/fetch-mag
+        with:
+          mag_id: hm
+          mag_name: "Harper's Magazine"
+          issue_date: ${{ github.event.inputs.issue_date }}
+          github_token: ${{ secrets.GITHUB_TOKEN || github.token }}

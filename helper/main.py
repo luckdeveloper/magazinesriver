@@ -43,6 +43,35 @@ MAGZINES = {
         "folder": "new_scientist",
         "date_regex": None,              # 日期由配方从当期页面读取并写进标题
     },
+    "sa": {
+        "id": "sa",
+        "name": "Scientific American",
+        "recipe": "Scientific American",
+        "folder": "scientific_american",
+        "date_regex": None,              # 标题形如 "[December 2026]"，按月命名
+    },
+    "fp": {
+        "id": "fp",
+        "name": "Foreign Policy",
+        "recipe": "Foreign Policy",
+        "folder": "foreign_policy",
+        "date_regex": None,
+    },
+    "hm": {
+        "id": "hm",
+        "name": "Harper's Magazine",
+        # 内置标题用的是弯引号 U+2019，必须逐字一致
+        "recipe": "Harper\u2019s Magazine",
+        "folder": "harpers",
+        "date_regex": None,
+    },
+    "mt": {
+        "id": "mt",
+        "name": "MIT Technology Review",
+        "recipe": "MIT Technology Review Magazine",
+        "folder": "mit_technology_review",
+        "date_regex": None,
+    },
 }
 
 # 针对不同杂志的特殊参数映射
@@ -51,6 +80,10 @@ RECIPE_OPTIONS = {
     "ny": "date",
     "tm": "edition",
     "ns": "issue",   # New Scientist：期号编号或期号页面 URL（留空抓当期）
+    "sa": "issue_url",  # Scientific American：期号页面 URL（留空抓当期）
+    "fp": "issue",      # Foreign Policy：期号 ID，例如 411131563
+    "hm": "date",       # Harper's：归档路径里的日期，例如 2026/12
+    "mt": "issue_url",  # MIT Technology Review：期号页面 URL（留空抓当期）
     # Nature 不添加 date 参数，让它自动抓取最新一期
 }
 
@@ -84,24 +117,36 @@ def extract_date_from_output(output, mag_id):
 #   2) ISO 风格的 "YYYY-MM-DD"（例如 ebook-meta 的 Published 字段）
 DATE_BRACKET_REGEX = re.compile(r"\[([A-Za-z]+)\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,\s*(\d{4}))?\]")
 DATE_ISO_REGEX = re.compile(r"(\d{4})[-/](\d{1,2})[-/](\d{1,2})")
+# 月刊的标题只写年月，例如 Scientific American / Harper's 的 "[December 2026]"
+DATE_MONTH_YEAR_REGEX = re.compile(r"\[([A-Za-z]+)\.?\s+(\d{4})\]")
 
 def extract_bracket_date(text):
     # 从 "[Month DD, YYYY]" / "[Month DD]" 提取（配方通过 title/timefmt 写进标题）
     if not text:
         return None
     match = DATE_BRACKET_REGEX.search(text)
-    if not match:
-        return None
-    month_str, day_str, year_str = match.groups()
-    try:
-        month = datetime.strptime(month_str[:3], "%b").month
-        day = int(day_str)
-    except ValueError:
-        return None
-    if not 1 <= day <= 31:
-        return None
-    year = int(year_str) if year_str else datetime.now().year
-    return f"{year:04d}{month:02d}{day:02d}"
+    if match:
+        month_str, day_str, year_str = match.groups()
+        try:
+            month = datetime.strptime(month_str[:3], "%b").month
+            day = int(day_str)
+        except ValueError:
+            return None
+        if not 1 <= day <= 31:
+            return None
+        year = int(year_str) if year_str else datetime.now().year
+        return f"{year:04d}{month:02d}{day:02d}"
+
+    # 月刊只有年月：记到当月 1 日，保证同一期永远得到同一个 tag
+    match = DATE_MONTH_YEAR_REGEX.search(text)
+    if match:
+        month_str, year_str = match.groups()
+        try:
+            month = datetime.strptime(month_str[:3], "%b").month
+        except ValueError:
+            return None
+        return f"{int(year_str):04d}{month:02d}01"
+    return None
 
 def extract_iso_date(text):
     # 从 "YYYY-MM-DD"（兼容 "YYYY/MM/DD"）提取
