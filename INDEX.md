@@ -32,4 +32,28 @@ This file is generated automatically from GitHub Releases. Issues are sorted by 
 | --- | --- | --- | --- |
 | 2026-12-12 | [Download](https://github.com/luckdeveloper/magazinesriver/releases/download/ns-20261212/20261212-New-Scientist.pdf) | [Download](https://github.com/luckdeveloper/magazinesriver/releases/download/ns-20261212/20261212-New-Scientist.epub) | [View](https://github.com/luckdeveloper/magazinesriver/releases/tag/ns-20261212) |
 
-_Total issues: 2._
+## Scientific American
+
+| Issue date | PDF | EPUB | Release |
+| --- | --- | --- | --- |
+| 2026-12-01 | [Download](https://github.com/luckdeveloper/magazinesriver/releases/download/sa-20261201/20261201-Scientific-American.pdf) | [Download](https://github.com/luckdeveloper/magazinesriver/releases/download/sa-20261201/20261201-Scientific-American.epub) | [View](https://github.com/luckdeveloper/magazinesriver/releases/tag/sa-20261201) |
+
+## Foreign Policy
+
+| Issue date | PDF | EPUB | Release |
+| --- | --- | --- | --- |
+| — | — | — | — |
+
+## Harper's Magazine
+
+| Issue date | PDF | EPUB | Release |
+| --- | --- | --- | --- |
+| — | — | — | — |
+
+## MIT Technology Review
+
+| Issue date | PDF | EPUB | Release |
+| --- | --- | --- | --- |
+| — | — | — | — |
+
+_Total issues: 3._
