@@ -18,6 +18,7 @@ This file is generated automatically from GitHub Releases. Issues are sorted by 
 
 | Issue date | PDF | EPUB | Release |
 | --- | --- | --- | --- |
+| 2026-12-28 | [Download](https://github.com/luckdeveloper/magazinesriver/releases/download/tm-20261228/20261228-TIME-Magazine.pdf) | [Download](https://github.com/luckdeveloper/magazinesriver/releases/download/tm-20261228/20261228-TIME-Magazine.epub) | [View](https://github.com/luckdeveloper/magazinesriver/releases/tag/tm-20261228) |
 | 2026-12-07 | [Download](https://github.com/luckdeveloper/magazinesriver/releases/download/tm-20261207/20261207-TIME-Magazine.pdf) | [Download](https://github.com/luckdeveloper/magazinesriver/releases/download/tm-20261207/20261207-TIME-Magazine.epub) | [View](https://github.com/luckdeveloper/magazinesriver/releases/tag/tm-20261207) |
 
 ## Nature
@@ -56,4 +57,4 @@ This file is generated automatically from GitHub Releases. Issues are sorted by 
 | --- | --- | --- | --- |
 | — | — | — | — |
 
-_Total issues: 4._
+_Total issues: 5._
