@@ -31,6 +31,7 @@ This file is generated automatically from GitHub Releases. Issues are sorted by 
 
 | Issue date | PDF | EPUB | Release |
 | --- | --- | --- | --- |
+| 2026-12-19 | [Download](https://github.com/luckdeveloper/magazinesriver/releases/download/ns-20261219/20261219-New-Scientist.pdf) | [Download](https://github.com/luckdeveloper/magazinesriver/releases/download/ns-20261219/20261219-New-Scientist.epub) | [View](https://github.com/luckdeveloper/magazinesriver/releases/tag/ns-20261219) |
 | 2026-12-12 | [Download](https://github.com/luckdeveloper/magazinesriver/releases/download/ns-20261212/20261212-New-Scientist.pdf) | [Download](https://github.com/luckdeveloper/magazinesriver/releases/download/ns-20261212/20261212-New-Scientist.epub) | [View](https://github.com/luckdeveloper/magazinesriver/releases/tag/ns-20261212) |
 
 ## Scientific American
@@ -57,4 +58,4 @@ This file is generated automatically from GitHub Releases. Issues are sorted by 
 | --- | --- | --- | --- |
 | — | — | — | — |
 
-_Total issues: 5._
+_Total issues: 6._
