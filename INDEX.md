@@ -25,6 +25,7 @@ This file is generated automatically from GitHub Releases. Issues are sorted by 
 
 | Issue date | PDF | EPUB | Release |
 | --- | --- | --- | --- |
+| 2026-12-24 | [Download](https://github.com/luckdeveloper/magazinesriver/releases/download/na-20261224/20261224-Nature.pdf) | [Download](https://github.com/luckdeveloper/magazinesriver/releases/download/na-20261224/20261224-Nature.epub) | [View](https://github.com/luckdeveloper/magazinesriver/releases/tag/na-20261224) |
 | 2026-12-10 | [Download](https://github.com/luckdeveloper/magazinesriver/releases/download/na-20261210/20261210-Nature.pdf) | [Download](https://github.com/luckdeveloper/magazinesriver/releases/download/na-20261210/20261210-Nature.epub) | [View](https://github.com/luckdeveloper/magazinesriver/releases/tag/na-20261210) |
 
 ## New Scientist
@@ -58,4 +59,4 @@ This file is generated automatically from GitHub Releases. Issues are sorted by 
 | --- | --- | --- | --- |
 | — | — | — | — |
 
-_Total issues: 6._
+_Total issues: 7._
