@@ -57,6 +57,6 @@ This file is generated automatically from GitHub Releases. Issues are sorted by 
 
 | Issue date | PDF | EPUB | Release |
 | --- | --- | --- | --- |
-| — | — | — | — |
+| 2027-01-01 | [Download](https://github.com/luckdeveloper/magazinesriver/releases/download/mt-20270101/20270101-MIT-Technology-Review.pdf) | [Download](https://github.com/luckdeveloper/magazinesriver/releases/download/mt-20270101/20270101-MIT-Technology-Review.epub) | [View](https://github.com/luckdeveloper/magazinesriver/releases/tag/mt-20270101) |
 
-_Total issues: 9._
+_Total issues: 10._
