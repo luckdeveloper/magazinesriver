@@ -51,7 +51,7 @@ This file is generated automatically from GitHub Releases. Issues are sorted by 
 
 | Issue date | PDF | EPUB | Release |
 | --- | --- | --- | --- |
-| — | — | — | — |
+| 2027-01-01 | [Download](https://github.com/luckdeveloper/magazinesriver/releases/download/hm-20270101/20270101-Harper.s-Magazine.pdf) | [Download](https://github.com/luckdeveloper/magazinesriver/releases/download/hm-20270101/20270101-Harper.s-Magazine.epub) | [View](https://github.com/luckdeveloper/magazinesriver/releases/tag/hm-20270101) |
 
 ## MIT Technology Review
 
@@ -59,4 +59,4 @@ This file is generated automatically from GitHub Releases. Issues are sorted by 
 | --- | --- | --- | --- |
 | — | — | — | — |
 
-_Total issues: 7._
+_Total issues: 8._
