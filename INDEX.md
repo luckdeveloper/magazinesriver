@@ -45,7 +45,7 @@ This file is generated automatically from GitHub Releases. Issues are sorted by 
 
 | Issue date | PDF | EPUB | Release |
 | --- | --- | --- | --- |
-| — | — | — | — |
+| 2027-01-01 | [Download](https://github.com/luckdeveloper/magazinesriver/releases/download/fp-20270101/20270101-Foreign-Policy.pdf) | [Download](https://github.com/luckdeveloper/magazinesriver/releases/download/fp-20270101/20270101-Foreign-Policy.epub) | [View](https://github.com/luckdeveloper/magazinesriver/releases/tag/fp-20270101) |
 
 ## Harper's Magazine
 
@@ -59,4 +59,4 @@ This file is generated automatically from GitHub Releases. Issues are sorted by 
 | --- | --- | --- | --- |
 | — | — | — | — |
 
-_Total issues: 8._
+_Total issues: 9._
